@@ -2,7 +2,7 @@
 
     python src/fda_reading_page.py
 
-The chosen IDs are kept, so comments you have read can stay out of the test set.
+The chosen IDs are kept, so comments already read can stay out of the test set.
 """
 import html
 import json

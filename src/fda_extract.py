@@ -1,6 +1,6 @@
 """Ask an AI model for the opinions in each comment, then check every quote.
 
-    python src/fda_extract.py            the first 5 comments you have read
+    python src/fda_extract.py            the first 5 comments from the reading page
     python src/fda_extract.py --count 3  a different number
 
 The AI only suggests. A quote is accepted only if our own code finds those same
@@ -241,7 +241,7 @@ def main():
     seen = Counter(x for c in comments.values() for x in runs(full_text(c)))
     common = {x for x, n in seen.items() if n >= 5}
 
-    # Only comments you have already read, so the future test set stays unseen.
+    # Only comments that were already read, so the test set stays unseen.
     reading = json.loads((DATA / "reading_ids.json").read_text(encoding="utf-8"))
     chosen = [comments[i] for i in reading if i in comments][:count]
     folder = DATA / "extract" / VERSION

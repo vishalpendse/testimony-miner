@@ -1,4 +1,4 @@
-"""Add up your scores for the answers.
+"""Add up the reviewer's scores for the answers.
 
     python src/fda_score_answers.py
 

@@ -1,9 +1,9 @@
-"""Add the attached letters that you download in your browser.
+"""Add the attached letters that were downloaded in a browser.
 
     python src/fda_letters.py
 
 Each run does three things:
-  1. finds letters in your Downloads folder and copies them into data/fda/files
+  1. finds letters in the Downloads folder and copies them into data/fda/files
   2. rebuilds data/fda/comments.jsonl with their text
   3. opens a page of links to the letters still missing
 

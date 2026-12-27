@@ -2,9 +2,9 @@
 
     python src/fda_make_labels.py
 
-It picks 50 commenters you have not read, at random, and one random passage from
-each, so no long letter dominates. Five practice passages come from comments you
-have read. It never overwrites a file you may already have filled in.
+It picks 50 commenters at random whose letters the reviewer has not read, and one
+random passage from each, so no long letter dominates. Five practice passages come
+from letters already read. A file that may be filled in is never overwritten.
 """
 import json
 import math
@@ -188,7 +188,7 @@ def main():
     wb.save(FILE)
     print(f"Saved {FILE}")
     print(f"{PRACTICE} practice passages and {COUNT} to label, "
-          f"from {len(unread)} commenters you have not read.")
+          f"from {len(unread)} commenters not read before.")
 
 
 if __name__ == "__main__":

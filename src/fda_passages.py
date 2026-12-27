@@ -3,7 +3,7 @@
     python src/fda_passages.py
 
 A passage is a run of whole sentences, about 120 words. The same passages are
-used for the AI step, for your own labelling and later for search, so results
+used for the AI step, for labelling by hand and later for search, so results
 can be compared. Rerun only if dataset.jsonl changes.
 """
 import json

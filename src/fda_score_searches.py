@@ -2,7 +2,7 @@
 
     python src/fda_score_searches.py
 
-Reads your marks in my_passage_scores.xlsx and applies the rule that was written
+Reads the reviewer's marks in my_passage_scores.xlsx and applies the rule that was written
 in fda_test_questions.py before there were any results.
 """
 import json
@@ -20,7 +20,7 @@ LEAD = 10  # points another search must win by to replace keyword
 
 
 def read_marks():
-    """Your mark for every (question number, passage ID)."""
+    """The mark for every (question number, passage ID)."""
     sheet = load_workbook(PASSAGE_FILE, data_only=True)["Passages"]
     marks, problems = {}, []
     for row in range(4, sheet.max_row + 1):

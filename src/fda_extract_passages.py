@@ -183,7 +183,7 @@ def ask(batch):
             problem = f"error {r.status_code}: {message[:300]}"
             if r.status_code == 429:
                 if "limit: 0" in message:
-                    sys.exit(f"\nThis model has no free use on your key.\n{problem}")
+                    sys.exit(f"\nThis model has no free use on this key.\n{problem}")
                 if "PerDay" in r.text or short_waits >= 5:
                     wait_until(next_daily_reset(), "Today's free limit is used up.")
                     short_waits = 0
@@ -325,7 +325,7 @@ def main():
     seen = Counter(x for words in by_comment.values() for x in words)
     common = {x for x, n in seen.items() if n >= 5}
 
-    # Start with comments you have read, so the trial leaves the rest unseen.
+    # Start with comments already read, so a trial leaves the rest unseen.
     chosen = DATA / "reading_ids.json"
     first = json.loads(chosen.read_text(encoding="utf-8")) if chosen.exists() else []
     batches = make_batches(passages, first)
@@ -352,7 +352,7 @@ def main():
                 time.sleep(GAP)
             done.append((batch, data))
     except KeyboardInterrupt:
-        print(f"\nStopped by you. {len(done)} of {len(batches)} requests are saved.")
+        print(f"\nStopped. {len(done)} of {len(batches)} requests are saved.")
     if done:
         summarise(done, common, folder)
 

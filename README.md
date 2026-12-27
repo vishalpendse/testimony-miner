@@ -10,6 +10,8 @@ It runs on a free server that sleeps when nobody is using it, so the first visit
 
 In 2025 the US FDA asked the public how to check that AI medical devices keep working well in real use. The replies run to about 224,000 words. This tool finds the passages that matter, writes a short answer, and lets you check every point against the original comment.
 
+I helped build an LLM workflow for analysing expert opinions in a research project whose data can't be shared. I made this to try the same kind of approach on public data, with its own tests.
+
 ## Results
 
 I tested it on 20 questions: 15 the comments can answer and 5 they can't.
@@ -93,4 +95,4 @@ Run the automated tests with `python -m pytest tests`. They use stand-ins, so th
 
 The comments are public, but they belong to the people who wrote them, so the full text is not in this repository. This is an independent project, not connected to or endorsed by the FDA.
 
-Built by Vishal, with Claude as a coding assistant. The page uses the VT323 font (SIL Open Font License). Country lookup uses GeoLite2 data created by [MaxMind](https://www.maxmind.com).
+Built by Vishal with Claude, an AI assistant. Claude wrote most of the code. I chose the data, made the final design choices, labelled and scored the tests, and decided what to fix. The page uses the VT323 font (SIL Open Font License). Country lookup uses GeoLite2 data created by [MaxMind](https://www.maxmind.com).

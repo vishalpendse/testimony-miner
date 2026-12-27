@@ -141,7 +141,7 @@ def build(passages):
             if done < len(todo):
                 time.sleep(GAP)
     except KeyboardInterrupt:
-        sys.exit("\nStopped by you. Finished work is saved.")
+        sys.exit("\nStopped. Finished work is saved.")
     print("\nReady to search.")
 
 

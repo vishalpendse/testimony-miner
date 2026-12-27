@@ -1,8 +1,8 @@
-"""Compare your labels with Gemini's and Claude's on the same 50 passages.
+"""Compare the reviewer's labels with Gemini's and Claude's on 50 passages.
 
     python src/fda_compare_labels.py
 
-Your labels are the reference. Results are printed, saved to
+The reviewer's labels are the reference. Results are printed, saved to
 data/fda/checks/results.json, and the disagreements open as a web page.
 """
 import html
@@ -134,8 +134,8 @@ def detection(title, ref, other, ids):
     extra = sum(not ref[i]["yes"] and other[i]["yes"] for i in ids)
     missed = sum(ref[i]["yes"] and not other[i]["yes"] for i in ids)
     print(f"\n{title}")
-    print(f"  Precision (its Yes is right):  {share(hit, hit + extra)}")
-    print(f"  Recall (your Yes is found):    {share(hit, hit + missed)}")
+    print(f"  Precision (its Yes is right):         {share(hit, hit + extra)}")
+    print(f"  Recall (reviewer's Yes is found): {share(hit, hit + missed)}")
     print(f"  Found {hit}, extra {extra}, missed {missed}")
     return {"found": hit, "extra": extra, "missed": missed}
 
@@ -146,9 +146,9 @@ def page(ids, mine, lite, claude):
     def answer(a):
         return "Yes: " + ", ".join(a["topics"]) if a["yes"] else "No"
 
-    groups = {"Gemini missed an opinion you saw": [],
-              "Gemini saw an opinion you did not": [],
-              "You both said Yes, but chose different main topics": []}
+    groups = {"Gemini missed an opinion the reviewer saw": [],
+              "Gemini saw an opinion the reviewer did not": [],
+              "Both said Yes, but chose different main topics": []}
     names = list(groups)
     for i in ids:
         if mine[i]["yes"] and not lite[i]["yes"]:
@@ -157,7 +157,8 @@ def page(ids, mine, lite, claude):
             groups[names[1]].append(i)
         elif mine[i]["yes"] and mine[i]["topics"][0] != lite[i]["topics"][0]:
             groups[names[2]].append(i)
-    out = ["<h1>Where you and Gemini disagree</h1><p>Keep your original labels. "
+    out = ["<h1>Where the reviewer and Gemini disagree</h1>"
+           "<p>The original labels stay unchanged. "
            "This page is for understanding why.</p>"]
     for name, members in groups.items():
         out.append(f"<h2>{name}: {len(members)}</h2>")
@@ -166,7 +167,7 @@ def page(ids, mine, lite, claude):
             out.append(
                 f"<article><p class=info>Row {m['number']} | {i}</p>"
                 f"<blockquote>{e(str(m['text']))}</blockquote><table>"
-                f"<tr><th>You<td>{e(answer(m))}{' (unsure)' if m['unsure'] else ''}"
+                f"<tr><th>Reviewer<td>{e(answer(m))}{' (unsure)' if m['unsure'] else ''}"
                 f"<td>{e(m['note'])}"
                 f"<tr><th>Gemini<td>{e(answer(g))}<td>"
                 + "<br>".join(e(o["position"]) for o in g["opinions"])
@@ -199,21 +200,21 @@ def main():
     lite = read_lite(ids)
 
     print(f"{len(ids)} passages")
-    for name, who in (("You", mine), ("Gemini", lite), ("Claude", claude)):
+    for name, who in (("Reviewer", mine), ("Gemini", lite), ("Claude", claude)):
         print(f"  {name:<7} said Yes to {sum(a['yes'] for a in who.values())}")
     lost = sum(lite[i]["lost"] > 0 and not lite[i]["yes"] for i in ids)
     print(f"  Gemini passages turned to No by the quote check: {lost}")
 
     print("\nAGREEMENT")
     results = {
-        "you_gemini": compare("You and Gemini Flash-Lite", mine, lite, ids),
-        "you_claude": compare("You and Claude", mine, claude, ids),
+        "reviewer_gemini": compare("Reviewer and Gemini Flash-Lite", mine, lite, ids),
+        "reviewer_claude": compare("Reviewer and Claude", mine, claude, ids),
         "claude_gemini": compare("Claude and Gemini Flash-Lite", claude, lite, ids)}
-    print("\nFINDING OPINIONS, judged against your labels")
+    print("\nFINDING OPINIONS, judged against the reviewer's labels")
     results["gemini_detection"] = detection("Gemini Flash-Lite", mine, lite, ids)
     results["claude_detection"] = detection("Claude", mine, claude, ids)
 
-    print("\nWERE YOUR UNSURE CASES HARDER? (same Yes/No as Gemini)")
+    print("\nWERE THE UNSURE CASES HARDER? (same Yes/No as Gemini)")
     for name, flag in (("Sure", False), ("Unsure", True)):
         group = [i for i in ids if mine[i]["unsure"] == flag]
         same = sum(mine[i]["yes"] == lite[i]["yes"] for i in group)
@@ -223,7 +224,7 @@ def main():
                     if mine[i]["yes"] and lite[i]["yes"]
                     and mine[i]["topics"][0] != lite[i]["topics"][0])
     if mixed:
-        print("\nTOPIC MIX-UPS (yours -> Gemini's)")
+        print("\nTOPIC MIX-UPS (reviewer's -> Gemini's)")
         for (a, b), n in mixed.most_common(8):
             print(f"  {n}  {a} -> {b}")
     path = page(ids, mine, lite, claude)

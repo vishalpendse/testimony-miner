@@ -6,7 +6,7 @@
 Stage 1 takes the top 3 passages from each kind of search for the 15 answerable
 questions, pools and shuffles them, and hides which search found them.
 Stage 2 answers all 20 questions with the search chosen after stage 1. MODE is
-keyword, meaning or both. Finished work is saved, so you can stop and rerun.
+keyword, meaning or both. Finished work is saved, so it can be stopped and rerun.
 
 Decided before seeing any results:
   - main measure: the share of a search's top 3 passages marked Yes

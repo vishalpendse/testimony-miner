@@ -1,6 +1,6 @@
 """Ask a question and get an answer backed by checked quotes.
 
-    python src/fda_ask.py                         keep asking until you press Enter
+    python src/fda_ask.py                         keep asking until Enter is pressed
     python src/fda_ask.py "who should monitor drift"
     add --search keyword, meaning or both to choose how passages are found
 
