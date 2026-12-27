@@ -2,6 +2,9 @@
 
     python src/fda_extract_passages.py          a trial: the first 5 requests
     python src/fda_extract_passages.py --all    everything
+    add --model gemini-3.8-flash to use the other model
+
+Each model's answers are kept in their own folder, so they are never mixed.
 
 Finished work is saved after every request. When the free limit runs out, the
 script waits until it refreshes and carries on. You can also stop it at any time
@@ -18,11 +21,15 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from fda_extract import (BASE, KEY, MODEL, PRICE_IN, PRICE_OUT, ROLES, check,
-                         runs, squeeze)
+from fda_extract import BASE, KEY, ROLES, check, runs, squeeze
 from fda_get_comments import DATA, save
 
-VERSION = "v2"  # change this whenever PROMPT, TOPICS or MODEL change
+VERSION = "v2"  # change this whenever PROMPT or TOPICS change
+MODELS = {  # name: (folder, US$ per million tokens in, out)
+    "gemini-3.5-flash-lite": ("v2-lite", 0.30, 2.50),
+    "gemini-3.8-flash": ("v2", 0.75, 3.75),  # few free requests a day
+}
+MODEL = "gemini-3.5-flash-lite"  # the default; --model picks another
 MAX_PASSAGES = 15  # sent together in one request, always from one comment
 GAP = 7  # seconds between requests, to stay under per-minute limits
 
@@ -287,7 +294,8 @@ def summarise(done, common, folder):
     for topic, n in Counter(o["topic"] for o in accepted).most_common():
         people = len({o["comment"] for o in accepted if o["topic"] == topic})
         print(f"{n:>8}  {people:>8}  {topic}")
-    cost = (tokens["in"] * PRICE_IN + tokens["out"] * PRICE_OUT) / 1e6
+    _, price_in, price_out = MODELS[MODEL]
+    cost = (tokens["in"] * price_in + tokens["out"] * price_out) / 1e6
     print(f"\nTokens: {tokens['in']:,} in, {tokens['out']:,} out "
           f"(about US${cost:.2f} at paid prices; free tier: $0)")
     path = page(accepted, rejected, len({b[0]["comment"] for b, _ in done}), folder)
@@ -296,9 +304,12 @@ def summarise(done, common, folder):
 
 
 def main():
+    global MODEL
     parser = argparse.ArgumentParser()
     parser.add_argument("--all", action="store_true")
-    everything = parser.parse_args().all
+    parser.add_argument("--model", choices=list(MODELS), default=MODEL)
+    args = parser.parse_args()
+    everything, MODEL = args.all, args.model
     if not KEY:
         sys.exit("No GEMINI_API_KEY found. Add it to .env and save the file.")
     source = DATA / "passages.jsonl"
@@ -318,12 +329,12 @@ def main():
     chosen = DATA / "reading_ids.json"
     first = json.loads(chosen.read_text(encoding="utf-8")) if chosen.exists() else []
     batches = make_batches(passages, first)
-    print(f"{len(passages):,} passages in {len(batches)} requests")
+    print(f"{len(passages):,} passages in {len(batches)} requests to {MODEL}")
     if not everything:
         batches = batches[:5]
         print(f"Trial run: the first {len(batches)} only. Use --all for the rest.")
 
-    folder = DATA / "extract" / VERSION
+    folder = DATA / "extract" / MODELS[MODEL][0]
     folder.mkdir(parents=True, exist_ok=True)
     done = []
     try:

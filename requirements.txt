@@ -1,0 +1,11 @@
+requests
+python-dotenv
+pypdf
+cryptography
+openpyxl
+fastapi==0.169.0
+uvicorn==0.58.0
+
+# only for the automated tests
+pytest
+httpx2
