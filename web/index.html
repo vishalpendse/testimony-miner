@@ -28,7 +28,7 @@ nav b{margin-right:auto;font-size:29px}
 nav a{padding:9px 14px;border-radius:99px;text-decoration:none}
 nav a:hover{background:#ffffff26}
 nav a[aria-current]{background:var(--foam);color:var(--ink);font-weight:400}
-.scene{position:absolute;inset:0 0 auto;height:760px;overflow:hidden;pointer-events:none}
+.scene{position:absolute;inset:0 0 auto;height:760px;overflow:hidden;pointer-events:none;mask-image:linear-gradient(#000 45%,transparent)}
 .scene svg{position:absolute}
 .rays{inset:0;width:100%;height:100%}
 .hero{position:relative;padding-block:34px 40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:center}
@@ -44,6 +44,7 @@ form:focus-within{box-shadow:0 0 0 4px #ffd9a0}
 #go{border:0;border-radius:12px;background:var(--coral-deep);color:#fff;font-weight:400;padding:0 24px;min-height:48px}
 #go:hover{background:#9c2f14}
 #go:disabled{opacity:.6;cursor:wait}
+.hero .only{font-size:23px;margin-top:22px}
 .tries{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .tries button{border:1.5px solid #ffffff80;background:#0b556366;border-radius:99px;padding:7px 16px;font-size:22px;text-align:left}
 .tries button:hover{background:var(--foam);color:var(--ink)}
@@ -104,6 +105,7 @@ footer{padding-block:12px 48px;font-size:21px;color:#cfeae5}
 <h1>What did people tell the FDA about medical AI?</h1>
 <p>Ask a question. The answer comes only from <span data-n="comments">the</span> public comments, with the exact quotes behind it.</p>
 <form id="form"><input id="q" name="q" maxlength="300" autocomplete="off" aria-label="Your question" placeholder="Who should check the AI after it's in use?"><button id="go">Ask</button></form>
+<p class="only" id="only" hidden>New questions aren't available in your country yet, because of the terms of the free AI service this site uses. Pick one of these instead.</p>
 <div class="tries" id="tries"></div>
 </div>
 <!-- THE PICTURE. To change it, put another image in the web folder and use its name here. -->
@@ -124,14 +126,17 @@ footer{padding-block:12px 48px;font-size:21px;color:#cfeae5}
 <ol><li>Two searches look for relevant passages. One matches words and the other matches meaning.</li><li>An AI model picks out the points that answer the question, each with a quote.</li><li>Ordinary code checks that each quote is really in that person's comment. If it isn't, the point is removed.</li><li>The AI writes a short summary from the points that are left, and code counts the sources.</li></ol>
 <h3>How well it works</h3>
 <p>I tested it on 20 questions and scored the results by hand.</p>
-<div class="facts"><div><strong>20 of 20</strong>answered or refused correctly, including 5 it should refuse</div><div><strong>81%</strong>of 72 points were fully supported by their quote</div><div><strong>73%</strong>of top search results were useful, up from 51% with word search alone</div><div><strong>8 of 15</strong>summaries matched their points exactly. The other 7 were slightly off, mostly in wording</div></div>
+<div class="facts"><div><strong>20 of 20</strong>answered or refused correctly, including 5 it should refuse</div><div><strong>76%</strong>of 72 points were fully supported by their quote</div><div><strong>73%</strong>of top search results were useful, up from 51% with word search alone</div><div><strong>8 of 15</strong>summaries matched their points exactly. The other 7 were slightly off, mostly in wording</div></div>
+<p class="note">I then asked 5 new questions as a final check. All 5 were rightly answered or refused, and 4 of the 5 summaries matched their points.</p>
 <h3>Where it falls short</h3>
 <ul class="plain"><li>Summaries can overstate a point, so check the quotes.</li><li>This isn't a survey. People chose to write in, and long letters are more likely to be found.</li><li>The tests were small and scored by one person, who also built the site.</li><li>It covers one FDA request for comments (docket FDA-2025-N-4203) and nothing else.</li></ul>
-<p class="note">Questions are saved to improve the site, so please don't include personal information.</p>
+<h3>Privacy</h3>
+<p>Your question is sent to Google's Gemini service. Google may use it to improve its products, and its reviewers may read it. This site also logs questions. Please don't include personal or confidential information. The site is meant for adults, and nothing here is medical advice.</p>
+<p class="note">Country lookup uses GeoLite2 data created by MaxMind.</p>
 </section>
 </main>
 <!-- THE LINE AT THE BOTTOM -->
-<footer>An independent project, not connected to or endorsed by the FDA. AI can make mistakes. <a href="https://www.regulations.gov/docket/FDA-2025-N-4203">See the original comments</a></footer>
+<footer>An independent project, not connected to or endorsed by the FDA. AI can make mistakes. Questions go to Google, so <a href="#about">please keep them impersonal</a>. <a href="https://www.regulations.gov/docket/FDA-2025-N-4203">See the original comments</a></footer>
 </div>
 <script>
 {
@@ -192,7 +197,8 @@ async function ask(question){
   $('answer').scrollIntoView({block:'nearest'});
 }
 $('form').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q)ask(q)};
-$('tries').append(...EXAMPLES.map(q=>el('button',{type:'button',textContent:q,onclick:()=>ask(q)})));
+const offer=list=>$('tries').replaceChildren(...list.map(q=>el('button',{type:'button',textContent:q,onclick:()=>ask(q)})));
+offer(EXAMPLES);
 
 let loaded=false;
 async function loadTopics(){
@@ -227,7 +233,7 @@ function route(){
   scrollTo(0,0);
 }
 addEventListener('hashchange',route);route();
-fetch('/api/info').then(r=>r.json()).then(i=>document.querySelectorAll('[data-n]').forEach(n=>n.textContent=i[n.dataset.n].toLocaleString())).catch(()=>{});
+fetch('/api/info').then(r=>r.json()).then(i=>{document.querySelectorAll('[data-n]').forEach(n=>n.textContent=i[n.dataset.n].toLocaleString());if(!i.live){$('form').hidden=true;$('only').hidden=false;offer(i.saved.length?i.saved:EXAMPLES)}}).catch(()=>{});
 }
 </script>
 </body>

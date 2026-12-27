@@ -2,12 +2,14 @@
 
     python src/web_app.py        then open http://127.0.0.1:8000
 
-GET  /api/info            counts shown on the page
+GET  /api/info            counts, saved questions, and whether live ones are allowed
 POST /api/ask             {"question": "..."} -> answer with checked quotes
 GET  /api/topics          topics with how many comments mention each
 GET  /api/topics/{name}   quotes for one topic
 """
+import copy
 import json
+import os
 import re
 import sys
 import threading
@@ -34,6 +36,13 @@ PER_VISITOR, WINDOW = 10, 600  # questions one visitor may ask per 10 minutes
 LONGEST = 300  # characters in a question
 OPINIONS = DATA / "extract" / "v2-lite" / "opinions.jsonl"
 CACHE = DATA / "web_answers.jsonl"  # repeated questions are answered from here
+SAVED = DATA / "web_saved.jsonl"  # answers anyone may see, made by make_site.py
+
+# Google's terms allow the free Gemini tier only for visitors outside the EEA,
+# Switzerland and the UK, and only where Gemini is offered. So live questions are
+# open to the countries listed here. Everyone else gets the saved answers.
+ONLINE = os.getenv("RENDER") == "true"
+LIVE_COUNTRIES = {"CA", "US", "IN", "AU", "NZ"}
 
 
 class SearchDown(Exception):
@@ -43,8 +52,9 @@ class SearchDown(Exception):
 class QuickMeaningSearch(MeaningSearch):
     """Embedding search that gives up quickly instead of waiting for free limits."""
 
-    def __init__(self, passages):
-        super().__init__(passages)
+    def __init__(self, ready):
+        """Takes over the numbers from a search that is already loaded."""
+        self.passages, self.vectors = ready.passages, ready.vectors
         self.known = load(QUESTIONS)
 
     def vector(self, question):
@@ -74,10 +84,10 @@ class Tool:
 
     def __init__(self):
         self.main = Assistant()
-        self.main.engines = [QuickMeaningSearch(self.main.passages)
-                             if isinstance(e, MeaningSearch) else e
-                             for e in self.main.engines]
-        self.backup = Assistant("keyword")
+        self.main.engines = [QuickMeaningSearch(e) if isinstance(e, MeaningSearch)
+                             else e for e in self.main.engines]
+        self.backup = copy.copy(self.main)  # shares the passages, to save memory
+        self.backup.mode, self.backup.engines = "keyword", self.main.engines[:1]
         self.comments = len({p["comment"] for p in self.main.passages})
         self.passages = len(self.main.passages)
 
@@ -116,6 +126,30 @@ class Limits:
             recent.append(now)
             self.used += 1
             return None
+
+
+class Countries:
+    """Finds a visitor's country. An unknown country is never allowed live questions."""
+
+    def __init__(self):
+        from geoip2fast import GeoIP2Fast  # only needed online
+        self.table = GeoIP2Fast(geoip2fast_data_file="geoip2fast-ipv6.dat.gz")
+
+    def of(self, request):
+        given = request.headers.get("cf-ipcountry", "").upper()
+        if given and given not in ("XX", "T1"):
+            return given
+        try:
+            return self.table.lookup(request.headers.get("cf-connecting-ip", "")
+                                     ).country_code or ""
+        except Exception:  # an odd address must not break the page
+            return ""
+
+
+def visitor(request):
+    """The visitor's address. Online, the direct connection is Render's own proxy."""
+    direct = request.client.host if request.client else "?"
+    return request.headers.get("cf-connecting-ip", direct) if ONLINE else direct
 
 
 def link(comment):
@@ -166,14 +200,22 @@ def same(question):
     return re.sub(r"\s+", " ", question).strip(" ?.!").casefold()
 
 
-def create_app(tool, topics, log, cache_path):
+def read_answers(path):
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8") as f:
+        return {row["key"]: row["answer"] for row in map(json.loads, f)
+                if row["version"] == fda_ask.VERSION}
+
+
+def create_app(tool, topics, log, cache_path, saved=None, countries=None):
+    """countries is None on a laptop, where every question is allowed."""
     app = FastAPI(title="Testimony miner", docs_url="/api/docs", redoc_url=None)
-    limits, cache = Limits(log), {}
-    if cache_path.exists():
-        with cache_path.open(encoding="utf-8") as f:
-            for row in map(json.loads, f):
-                if row["version"] == fda_ask.VERSION:
-                    cache[row["key"]] = row["answer"]
+    limits, saved = Limits(log), saved or {}
+    cache = {**read_answers(cache_path), **saved}
+
+    def live(request):
+        return countries is None or countries.of(request) in LIVE_COUNTRIES
 
     def sorry(status, message):
         return JSONResponse({"message": message}, status)
@@ -193,8 +235,9 @@ def create_app(tool, topics, log, cache_path):
     app.mount("/web", StaticFiles(directory=ROOT / "web"))  # pictures
 
     @app.get("/api/info")
-    def info():
-        return {"comments": tool.comments, "passages": tool.passages}
+    def info(request: Request):
+        return {"comments": tool.comments, "passages": tool.passages,
+                "live": live(request), "saved": [a["question"] for a in saved.values()]}
 
     @app.post("/api/ask")
     def ask(body: Question, request: Request):
@@ -206,7 +249,10 @@ def create_app(tool, topics, log, cache_path):
         key = same(question)
         if key in cache:
             return cache[key]
-        problem = limits.problem(request.client.host if request.client else "?")
+        if not live(request):
+            return sorry(403, "New questions aren't available in your country yet. "
+                              "The saved questions below all work.")
+        problem = limits.problem(visitor(request))
         if problem:
             return sorry(429, problem)
         try:
@@ -244,10 +290,15 @@ def main():
         tool = Tool()
     except AskError as error:
         sys.exit(str(error))
-    app = create_app(tool, load_topics(OPINIONS), fda_ask.LOG, CACHE)
-    print(f"Ready, using {tool.main.mode} search. Open http://127.0.0.1:8000\n"
-          "Press Ctrl+C here to stop.")
-    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+    if ONLINE:
+        fda_ask.LONGEST_PAUSE = 8  # a visitor is waiting
+    app = create_app(tool, load_topics(OPINIONS), fda_ask.LOG, CACHE,
+                     read_answers(SAVED), Countries() if ONLINE else None)
+    port = int(os.getenv("PORT", "8000"))
+    print(f"Ready, using {tool.main.mode} search." + ("" if ONLINE else
+          f" Open http://127.0.0.1:{port}\nPress Ctrl+C here to stop."), flush=True)
+    uvicorn.run(app, host="0.0.0.0" if ONLINE else "127.0.0.1", port=port,
+                log_level="warning")
 
 
 if __name__ == "__main__":

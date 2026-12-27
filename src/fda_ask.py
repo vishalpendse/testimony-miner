@@ -32,6 +32,7 @@ SHOWN = 12  # passages given to the model
 PER_COMMENTER = 2  # at most this many from one commenter, to hear more voices
 DEPTH = 40  # how far down each search list to look
 LOG = DATA / "questions_log.jsonl"
+LONGEST_PAUSE = 65  # seconds to wait at a per-minute limit; the website lowers this
 
 PROMPT = """Answer a question using ONLY the numbered passages below. They come from \
 public comments sent to the US FDA about measuring how AI-enabled medical devices \
@@ -150,7 +151,7 @@ def call_model(prompt, schema=SCHEMA):
                     if "PerDay" in r.text:
                         raise AskError("Today's free limit is used up. It resets at "
                                        "midnight Pacific time.")
-                    pause = min(65, seconds_asked(error) + 2)
+                    pause = min(LONGEST_PAUSE, seconds_asked(error) + 2)
                 elif r.status_code < 500:
                     raise AskError(problem)
         if attempt < 2:

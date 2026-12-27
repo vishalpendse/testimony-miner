@@ -2,6 +2,10 @@
 
 **Ask a question about 114 public comments on medical AI, and get an answer with the exact quotes behind it.**
 
+### [Try it live](https://testimony-miner-site.onrender.com)
+
+It runs on a free server that sleeps when nobody is using it, so the first visit can take about a minute.
+
 ![An answer with its sources open](docs/answer.png)
 
 In 2025 the US FDA asked the public how to check that AI medical devices keep working well in real use. The replies run to about 224,000 words. This tool finds the passages that matter, writes a short answer, and lets you check every point against the original comment.
@@ -53,6 +57,7 @@ The same model also sorted the comments into topics:
 | `fda_search`, `fda_meaning_search` | Keyword and embedding search |
 | `fda_extract`, `fda_extract_passages` | Pull out opinions and check their quotes |
 | `fda_ask`, `web_app` | Answer questions and run the website |
+| `make_site` | Copy what the online version needs, without the keys |
 | `fda_reading_page`, `fda_make_labels`, `fda_compare_labels` | Test the AI against my own labels |
 | `fda_test_questions`, `fda_score_searches`, `fda_test_summaries`, `fda_score_answers` | Test the searches, answers and summaries |
 
@@ -80,10 +85,12 @@ python src/web_app.py
 
 Regulations.gov doesn't let programs download attached letters, so `fda_letters.py` lists them for you to save in your browser. On the free Gemini tier, the longer steps wait for the daily limit to reset.
 
+The online version uses the free Gemini tier, whose terms don't cover visitors in the EEA, Switzerland or the UK. It therefore takes new questions only from a short list of countries, and shows saved answers everywhere else.
+
 Run the automated tests with `python -m pytest tests`. They use stand-ins, so they need no keys and cost nothing.
 
 ## About the data
 
 The comments are public, but they belong to the people who wrote them, so the full text is not in this repository. This is an independent project, not connected to or endorsed by the FDA.
 
-Built by Vishal, with Claude as a coding assistant. The page uses the VT323 font (SIL Open Font License).
+Built by Vishal, with Claude as a coding assistant. The page uses the VT323 font (SIL Open Font License). Country lookup uses GeoLite2 data created by [MaxMind](https://www.maxmind.com).
